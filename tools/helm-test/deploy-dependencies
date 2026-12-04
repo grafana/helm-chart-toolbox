@@ -319,6 +319,12 @@ if [ "${dependencyCount}" -ge 0 ]; then
       kubectl "${verb}" -f "${manifestFile}"
     fi
 
+    dependencyImage=$(yq eval ".dependencies[${i}].image // \"\"" "${testPlan}")
+    if [ -n "${dependencyImage}" ]; then
+      echo "#### Loading image dependency into the cluster: ${dependencyImage}"
+      loadClusterImage "${testPlan}" "${dependencyImage}"
+    fi
+
     dependencyConfigMap=$(yq eval ".dependencies[${i}].configmap // \"\"" "${testPlan}")
     if [ -n "${dependencyConfigMap}" ]; then
       deployConfigMap "${i}"

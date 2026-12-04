@@ -1,0 +1,13 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: local-image
+  labels:
+    run: local-image
+spec:
+  containers:
+    - name: local-image
+      image: helm-test-local-image:test
+      # The image only exists in the cluster if the "image" dependency loaded it.
+      imagePullPolicy: Never

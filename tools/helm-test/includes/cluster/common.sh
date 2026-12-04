@@ -49,3 +49,38 @@ redactSecrets() {
     -e "s/(${keys}[\"']?[[:space:]]*[:=][[:space:]]*)([\"'])[^\"']*\3/\1\3[REDACTED]\3/gI" \
     -e "s/(${keys}[\"']?[[:space:]]*[:=][[:space:]]*)[^[:space:],;\"']+/\1[REDACTED]/gI"
 }
+
+# loadClusterImage loads a container image from the local Docker daemon into the
+# cluster, so a test can use an image that isn't in a registry, such as one that
+# was just built. Supported for kind, k3d, and minikube clusters.
+loadClusterImage() {
+  local testPlan=$1
+  local image=$2
+  local clusterType clusterName
+  clusterType=$(yq eval '.cluster.type // ""' "${testPlan}")
+  clusterName=$(getClusterName "${testPlan}")
+
+  case "${clusterType}" in
+    kind|k3d|minikube) ;;
+    "")
+      echo "An image dependency (${image}) requires 'cluster.type' to be set in the test plan." >&2
+      exit 1
+      ;;
+    *)
+      echo "Image dependencies are not supported for cluster type '${clusterType}'. Supported types: kind, k3d, minikube." >&2
+      exit 1
+      ;;
+  esac
+
+  requireCommand docker
+  if ! docker image inspect "${image}" > /dev/null 2>&1; then
+    echo "Image ${image} was not found in the local Docker daemon. Build or pull it first." >&2
+    exit 1
+  fi
+
+  case "${clusterType}" in
+    kind)     requireCommand kind;     kind load docker-image "${image}" --name "${clusterName}" ;;
+    k3d)      requireCommand k3d;      k3d image import "${image}" --cluster "${clusterName}" ;;
+    minikube) requireCommand minikube; minikube image load "${image}" ;;
+  esac
+}

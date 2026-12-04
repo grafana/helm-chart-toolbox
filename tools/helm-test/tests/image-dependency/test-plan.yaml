@@ -1,0 +1,61 @@
+---
+apiVersion: helm-chart-toolbox.grafana.com/v1
+kind: TestPlan
+name: image-dependency
+
+cluster:
+  type: kind
+
+dependencies:
+  # Run `make build` first. This loads the locally built image into the cluster.
+  - image: helm-test-local-image:test
+
+  - preset: prometheus
+    overrides:
+      # The preset disables all scrape configs, so add one for kube-state-metrics.
+      extraScrapeConfigs: |
+        - job_name: kube-state-metrics
+          static_configs:
+            - targets:
+                - kube-state-metrics.kube-state-metrics.svc:8080
+
+  - namespace: kube-state-metrics
+    manifest:
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: kube-state-metrics
+        namespace: kube-state-metrics
+      spec:
+        interval: 1m
+        chart:
+          spec:
+            chart: kube-state-metrics
+            sourceRef:
+              kind: HelmRepository
+              name: prometheus-community
+              namespace: flux-system
+            interval: 1m
+
+subject:
+  type: manifest
+  path: pod.yaml
+
+tests:
+  - type: query-test
+    values:
+      tests:
+        - env:
+            PROMETHEUS_URL: http://prometheus-server.prometheus.svc:9090/api/v1/query
+          queries:
+            - query: kube_pod_container_info{pod="local-image", image_spec="helm-test-local-image:test"}
+              type: promql
+  - type: kubernetes-objects-test
+    args:
+      - --timeout
+      - 10m
+    values:
+      checks:
+        - kind: Pod
+          name: local-image
+          namespace: default

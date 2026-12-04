@@ -135,6 +135,7 @@ top-level `deployFlux: false` to skip installing it.
 | `file`       | The path to a Kubernetes manifest file to be applied.                                                | No       |         |
 | `manifest`   | A Kubernetes manifest file to be applied as inline YAML.                                             | No       |         |
 | `url`        | The URL to a manifest file that will be fetched and applied.                                         | No       |         |
+| `image`      | A container image reference to load from the local Docker daemon into the cluster, for images that aren't in a registry. Requires `cluster.type` of `kind`, `k3d`, or `minikube`. | No |  |
 | `configmap`  | A `ConfigMap` to create from inline content and/or files. See below.                                | No       |         |
 | `sleep`      | Number of seconds to wait before deploying this dependency (or use alone for a gap between entries). | No       | `0`     |
 | `sleepAfter` | Number of seconds to wait after deploying this dependency.                                           | No       | `0`     |
@@ -162,6 +163,18 @@ dependencies:
       name: my-other-configmap
       contentFromFile:
         settings.yaml: path/to/settings.yaml
+```
+
+#### `image`
+
+Loads an image from the local Docker daemon into the cluster, using `kind load docker-image`, `k3d image import`, or
+`minikube image load`. Use it for images that were just built locally and aren't in a registry. The image must already
+exist locally, and `cluster.type` must be `kind`, `k3d`, or `minikube`. Remote clusters (EKS, GKE, AKS, OpenShift) are
+not supported; push the image to a registry instead.
+
+```yaml
+dependencies:
+  - image: my-image:my-tag
 ```
 
 ### Tests

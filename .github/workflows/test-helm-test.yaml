@@ -74,6 +74,14 @@ jobs:
       - name: Install k3d CLI
         run: curl -sfL https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
 
+      - name: Prepare the test
+        env:
+          TEST: ${{ matrix.test }}
+        run: |
+          if [[ -f "source/tools/helm-test/tests/${TEST}/Makefile" ]]; then
+            make --directory "source/tools/helm-test/tests/${TEST}" clean all
+          fi
+
       - name: Run test
         uses: ./source/tools/helm-test
         with:

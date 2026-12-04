@@ -24,6 +24,7 @@
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | dependencies | list | `[]` | The list of dependencies to be deployed before deploying the Helm chart test subject. There are a number of presets available, such as "prometheus", "loki", "tempo", "pyroscope", and "grafana". Each preset can have their default values overridden by specifying an `overrides` section with changes to its values. You can also specify a directory containing YAML files to apply, or a path to an individual manifest file. You can specify a manifest as inline YAML. Finally, you can create a `ConfigMap` from inline content or files (see below). |
+| dependencies[].image | string | `""` | A container image reference (for example `my-image:my-tag`) to load from the local Docker daemon into the cluster, for images that aren't in a registry. Requires `cluster.type` to be "kind", "k3d", or "minikube". |
 | dependencies[].configmap.name | string | `""` | The name of the `ConfigMap` to create. |
 | dependencies[].configmap.namespace | string | `"default"` | The namespace in which to create the `ConfigMap`. The namespace is created if it does not already exist. |
 | dependencies[].configmap.content | object | `{}` | A map of keys to literal string values to store in the `ConfigMap`. |
